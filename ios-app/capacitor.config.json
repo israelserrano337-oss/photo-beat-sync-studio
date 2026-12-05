@@ -1,0 +1,6 @@
+{
+  "appId": "com.photobeatsync.studio",
+  "appName": "Photo Beat Sync",
+  "webDir": "www",
+  "ios": { "contentInset": "always" }
+}

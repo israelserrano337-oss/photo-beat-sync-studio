@@ -1,0 +1,53 @@
+name: Build iOS IPA (sin firmar)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/ios-ipa]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Copiar la web a ios-app/www
+        run: |
+          mkdir -p ios-app/www
+          cp index.html ios-app/www/
+          [ -f styles.css ] && cp styles.css ios-app/www/ || true
+          [ -f manifest.json ] && cp manifest.json ios-app/www/ || true
+          [ -d js ] && cp -r js ios-app/www/ || true
+
+      - name: Generar proyecto iOS con Capacitor
+        working-directory: ios-app
+        run: |
+          npm install
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Compilar (sin firma)
+        working-directory: ios-app/ios/App
+        run: |
+          xcodebuild -workspace App.xcworkspace -scheme App \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath $PWD/build/App.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive
+
+      - name: Empaquetar IPA
+        working-directory: ios-app/ios/App/build
+        run: |
+          mkdir Payload
+          cp -r App.xcarchive/Products/Applications/App.app Payload/
+          zip -qr PhotoBeatSync.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhotoBeatSync-ipa
+          path: ios-app/ios/App/build/PhotoBeatSync.ipa
