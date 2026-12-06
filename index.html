@@ -48,7 +48,7 @@ video{width:100%;border-radius:10px;display:none}
 <div class="gb"><label>3. Ecualizador, malla y efectos</label>
 <div><label>Estilo de ecualizador</label><select id="style">
 <optgroup label="Clásicos"><option value="waveformTunnel" selected>Túnel de Ondas 3D</option><option value="circularRing">Anillo Volumétrico 3D</option><option value="matrixGrid">Matriz Cyber Grid 3D</option><option value="mirror">Barras Espejo</option><option value="sun">Sol de Rayos</option><option value="laser">Láser Espectro</option></optgroup>
-<optgroup label="Nuevos"><option value="peaks">Barras con Picos</option><option value="halo">Halo Radial</option><option value="ledmatrix">Matriz LED</option><option value="waterfall">Cascada de Espectro</option><option value="skyline">Skyline Ciudad</option><option value="vortex">Vórtice de Partículas</option></optgroup></select></div>
+<optgroup label="Nuevos"><option value="peaks">Barras con Picos</option><option value="halo">Halo Radial</option><option value="ledmatrix">Matriz LED</option><option value="waterfall">Cascada de Espectro</option><option value="skyline">Skyline Ciudad</option><option value="vortex">Vórtice de Partículas</option></optgroup><optgroup label="Nuevos 2 (ligeros)"><option value="hyper">Hiperespacio</option><option value="pulses">Pulsos de Anillos</option><option value="scope">Osciloscopio Lissajous</option><option value="kaleido">Caleidoscopio</option><option value="helix">Doble Hélice</option><option value="burst">Estallidos</option><option value="rain">Lluvia Neón</option></optgroup></select></div>
 <div><label>Malla 3D</label><select id="mesh"><option value="none" selected>Sin malla</option>
 <optgroup label="Clásicas"><option value="terrain">Terreno Synthwave</option><option value="sphere">Esfera Planeta</option><option value="hex">Túnel Hexagonal</option></optgroup>
 <optgroup label="Nuevas"><option value="ocean">Océano de Ondas</option><option value="sqtunnel">Túnel Cuadrado</option><option value="torus">Toroide 3D</option><option value="ico">Icosaedro Cristal</option><option value="plexus">Red de Partículas</option></optgroup></select></div>
@@ -2003,7 +2003,7 @@ function lev(){
  hit=bass>.45&&t-lastB>.2&&(bass>a*U.sens+.04||bass-pb>.18)&&bass>=pb*.9;
  if(hit){lastB=t;bi=Math.max(.6,bass)}else bi*=Math.pow(.86,dt*60);
  pb=bass}
-function resetAnalysis(){hist=[];lastB=-9;bi=0;bass=mid=hi=0;pb=0;pk={b:.18,m:.18,h:.18};apT=0;sm.fill(0);rotA=0;tz=0;vz=0;tm=0;hp=0;sa=0;WF.length=0;TR.length=0;PKS.fill(0);LEDP.fill(0);wfAcc=0}
+function resetAnalysis(){hist=[];lastB=-9;bi=0;bass=mid=hi=0;pb=0;pk={b:.18,m:.18,h:.18};apT=0;sm.fill(0);rotA=0;tz=0;vz=0;tm=0;hp=0;sa=0;WF.length=0;TR.length=0;PKS.fill(0);LEDP.fill(0);wfAcc=0;nvReset()}
 function ap(){if(U.auto!=='on'||!hit)return;if(++apT>16){apT=0;['style','pal','mesh'].forEach(k=>{const o=$(k).options;U[k]=o[R()*o.length|0].value;if(!busy)$(k).value=U[k]})}}
 function rd(){['style','mesh','effect','trans','pal','auto','ord'].forEach(k=>U[k]=$(k).value);
  U.sub=+$('sub').value||2;U.bpm=Math.max(40,+$('bpm').value||130);U.off=(+$('off').value||0)/1000;U.ext=+$('extrusion').value;U.tilt=+$('tilt').value;U.rad=+$('radius').value;U.sens=+$('sens').value;
@@ -2159,7 +2159,63 @@ function vortex(c,[c1,c2,c3,c4]){vz+=dt*(.1+bass*.45+bi*.5);rotA+=(.4+bass*1.2)*
   c.globalAlpha=al;dot(c,cx+Math.cos(a)*r,cy+Math.sin(a)*r*.82,s*2.2,i%4===0?c2:(i%4===1?c4:c1))}
  c.globalAlpha=1;dot(c,cx,cy,70+bass*120+bi*80,c2);c.restore()}
 
-const STY={waveformTunnel:tunnel,circularRing:ring,matrixGrid:grid,mirror,sun,laser,peaks,halo,ledmatrix,waterfall,skyline,vortex};
+/* ---------- NUEVOS 2 (ligeros: sin degradados por frame, reservas fijas, sprites y un solo trazo por color) ---------- */
+let sfz=0,lisP=0,dnaP=0,kalR=0,fbSeen=-9,rnSeen=-9,fbN=0,rgN=0;
+const FB=new Float32Array(180*5),RG=new Float32Array(10*3);
+function nvReset(){sfz=0;lisP=0;dnaP=0;kalR=0;fbSeen=-9;rnSeen=-9;fbN=0;rgN=0;FB.fill(0);RG.fill(0)}
+const hash=i=>{const s=Math.sin(i*127.1+311.7)*43758.5453;return s-Math.floor(s)};
+
+/* 7. Hiperespacio: estrellas que se estiran desde el centro (dos trazos en total) */
+function hyper(c,[c1,c2,c3]){sfz+=dt*(.08+bass*.5+bi*.9);const N=150,cx=LW/2,cy=LH*.45,R0=LW*1.05,pa=new Path2D(),pb=new Path2D();
+ for(let i=0;i<N;i++){const u=(hash(i)+sfz)%1,u2=Math.max(0,u-.03-bi*.05-bass*.04),a=hash(i+99)*TAU,ca=Math.cos(a),sa=Math.sin(a),r1=Math.pow(u,2.2)*R0,r0=Math.pow(u2,2.2)*R0,p=i%3?pa:pb;
+  p.moveTo(cx+ca*r0,cy+sa*r0*1.25);p.lineTo(cx+ca*r1,cy+sa*r1*1.25)}
+ c.save();c.lineCap='round';c.globalCompositeOperation='lighter';c.strokeStyle=c1;c.lineWidth=5;c.globalAlpha=.9;c.stroke(pa);c.strokeStyle=c2;c.stroke(pb);
+ c.lineWidth=14;c.globalAlpha=.16;c.strokeStyle=c1;c.stroke(pa);c.strokeStyle=c2;c.stroke(pb);
+ c.globalAlpha=1;dot(c,cx,cy,90+bass*150+bi*110,c3);c.restore()}
+
+/* 8. Pulsos: un anillo nuevo en cada golpe que se expande y se apaga */
+function pulses(c,[c1,c2,c3]){if(lastB!==rnSeen&&lastB>=0){rnSeen=lastB;const k=(rgN++%10)*3;RG[k]=lastB;RG[k+1]=rgN%2;RG[k+2]=1}
+ const cx=LW/2,cy=LH*.45;c.save();c.globalCompositeOperation='lighter';
+ for(let k=0;k<10;k++){if(!RG[k*3+2])continue;const age=t-RG[k*3];if(age<0||age>1.4){RG[k*3+2]=0;continue}const q=age/1.4,e=1-Math.pow(1-q,2.2),p=new Path2D();p.arc(cx,cy,70+e*LW*.8,0,TAU);
+  gl(c,p,RG[k*3+1]?c2:c1,4+(1-q)*16,(1-q)*.9)}
+ const ex=Math.min(1,bass*1.2+bi*.8),p=new Path2D(),M=120;for(let q=0;q<=M;q++){const u=q/M,a=u*TAU,r=U.rad*.55+fv(Math.abs(u-.5)*2)*110*U.ext/3,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;q?p.lineTo(x,y):p.moveTo(x,y)}p.closePath();gl(c,p,c3,3,.8);
+ dot(c,cx,cy,50+ex*130,c2);c.restore()}
+
+/* 9. Osciloscopio: curvas de Lissajous cuya forma cambia con el sonido */
+function scope(c,[c1,c2,c3]){lisP+=dt*(.5+bass*1.2+bi*1.5);const cx=LW/2,cy=LH*.45,A=LW*.36*(1+bi*.18),B=LW*.36,M=220;c.save();c.lineJoin='round';c.globalCompositeOperation='lighter';
+ for(let L=0;L<2;L++){const p=new Path2D(),fa=3+L,fb=2+L*(mid>.3?2:1);for(let q=0;q<=M;q++){const u=q/M*TAU,m=1+fv(q/M)*.35*U.ext/3,x=cx+Math.sin(fa*u+lisP*(1+L*.3))*A*m,y=cy+Math.sin(fb*u+lisP*.7)*B*m*1.2;q?p.lineTo(x,y):p.moveTo(x,y)}gl(c,p,L?c2:c1,L?3:5,.9)}
+ dot(c,cx,cy,60+bass*100,c3);c.restore()}
+
+/* 10. Caleidoscopio: un pétalo de espectro repetido y reflejado en 12 sectores (un solo Path2D reutilizado) */
+function kaleido(c,[c1,c2,c3]){kalR+=dt*(.1+bass*.35+bi*.4);const cx=LW/2,cy=LH*.45,M=28,p=new Path2D();
+ for(let q=0;q<=M;q++){const u=q/M,r=U.rad*.45+fv(u)*330*U.ext/3*(1+bi*.25),a=(u-.5)*.5;const x=Math.cos(a)*r,y=Math.sin(a)*r;q?p.lineTo(x,y):p.moveTo(x,y)}
+ p.lineTo(U.rad*.3,0);c.save();c.translate(cx,cy);c.rotate(kalR);c.globalCompositeOperation='lighter';c.lineJoin='round';
+ for(let pass=0;pass<2;pass++){c.lineWidth=pass?4:14;c.globalAlpha=pass?.9:.14;
+  for(let k=0;k<12;k++){c.save();c.rotate(k*TAU/12);if(k%2)c.scale(1,-1);c.strokeStyle=k%3===0?c2:c1;c.stroke(p);c.restore()}}
+ c.globalAlpha=1;dot(c,0,0,U.rad*.9+bass*90,c3);c.restore()}
+
+/* 11. Doble hélice: dos hebras con peldaños y puntos que laten con los graves */
+function helix(c,[c1,c2,c3]){dnaP+=dt*(.8+bass*2+bi*2);const n=34,y0=LH*.18,y1=LH*.82,cx=LW/2,pr=new Path2D();c.save();c.globalCompositeOperation='lighter';
+ for(let i=0;i<n;i++){const u=i/(n-1),y=y0+(y1-y0)*u,A=LW*.26*(.7+fv(Math.abs(u-.5)*2)*.9*U.ext/3)*(1+bi*.15),ph=u*9+dnaP,xa=cx+Math.sin(ph)*A,xb=cx-Math.sin(ph)*A,za=Math.cos(ph),s=14+bass*10+bi*8;
+  if(Math.abs(za)<.8){pr.moveTo(xa,y);pr.lineTo(xb,y)}
+  c.globalAlpha=.55+.45*za;dot(c,xa,y,s*(1+za*.45)*2.2,c1);c.globalAlpha=.55-.45*za;dot(c,xb,y,s*(1-za*.45)*2.2,c2)}
+ c.globalAlpha=.5;c.strokeStyle=c3;c.lineWidth=3;c.stroke(pr);c.restore()}
+
+/* 12. Estallidos: en cada golpe sale una explosión de chispas con gravedad (reserva fija de 180) */
+function burst(c,[c1,c2,c3,c4]){if(lastB!==fbSeen&&lastB>=0){fbSeen=lastB;const cx=LW*(.25+R()*.5),cy=LH*(.28+R()*.3),n=36,col=fbN%3;
+  for(let q=0;q<n;q++){const k=((fbN*n+q)%180)*5,a=q/n*TAU+R()*.3,v=260+R()*520+bi*300;FB[k]=cx;FB[k+1]=cy;FB[k+2]=Math.cos(a)*v;FB[k+3]=Math.sin(a)*v;FB[k+4]=.9+R()*.6+col*.001}fbN++}
+ const cols=[c1,c2,c4];c.save();c.globalCompositeOperation='lighter';
+ for(let q=0;q<180;q++){const k=q*5;if(FB[k+4]<=0)continue;FB[k+4]-=dt;FB[k+2]*=1-dt*1.3;FB[k+3]=FB[k+3]*(1-dt*1.3)+520*dt;FB[k]+=FB[k+2]*dt;FB[k+1]+=FB[k+3]*dt;
+  c.globalAlpha=Math.min(1,FB[k+4]*1.4);dot(c,FB[k],FB[k+1],10+FB[k+4]*16,cols[Math.floor(q/36)%3])}
+ c.globalAlpha=1;const base=new Path2D(),M=48;for(let q=0;q<=M;q++){const x=q/M*LW,y=LH*.86-fv(q/M)*150*U.ext/3*(1+bi*.3);q?base.lineTo(x,y):base.moveTo(x,y)}gl(c,base,c3,3,.85);c.restore()}
+
+/* 13. Lluvia neón: columnas de gotas cuya velocidad y brillo siguen el espectro */
+function rain(c,[c1,c2,c3]){const n=26,cw=LW/n,pa=new Path2D(),pb=new Path2D();c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
+ for(let i=0;i<n;i++){const v=fv(Math.abs(i/(n-1)-.5)*2),sp=.18+v*.5+bass*.15,len=60+v*380*U.ext/3,ph=hash(i)*1.3;
+  for(let d=0;d<2;d++){const u=((t*sp+ph+d*.5)%1.25)-.1,y=LH*.05+u*LH*.85,x=(i+.5)*cw,p=(i+d)%2?pa:pb;p.moveTo(x,y-len);p.lineTo(x,y);if(v>.35)dot(c,x,y,22+v*30+bi*10,(i+d)%2?c1:c2)}}
+ c.strokeStyle=c1;c.lineWidth=5;c.globalAlpha=.8;c.stroke(pa);c.strokeStyle=c2;c.stroke(pb);c.lineWidth=14;c.globalAlpha=.14;c.strokeStyle=c1;c.stroke(pa);c.strokeStyle=c2;c.stroke(pb);c.restore()}
+
+const STY={waveformTunnel:tunnel,circularRing:ring,matrixGrid:grid,mirror,sun,laser,peaks,halo,ledmatrix,waterfall,skyline,vortex,hyper,pulses,scope,kaleido,helix,burst,rain};
 
 /* =====================================================================
    MALLAS 3D (alambre con brillo aditivo)
