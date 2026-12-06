@@ -72,7 +72,7 @@ video{width:100%;border-radius:10px;display:none}
 <div class="r2"><div><label>Resolución</label><select id="res"><option value="720">720×1280</option><option value="1080" selected>1080×1920</option></select></div><div><label>FPS</label><select id="fps"><option value="30" selected>30</option><option value="60">60</option></select></div></div>
 <div class="r2"><div><label>Calidad</label><select id="qual"><option value="0.10">Estándar</option><option value="0.16" selected>Alta</option><option value="0.24">Máxima</option></select></div><div><label>Duración</label><select id="len"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="45">45 s</option><option value="60">60 s</option><option value="90">90 s</option><option value="600">Hasta el final</option></select></div></div>
 <div class="r2"><div><label>Inicio (seg)</label><input id="st" type="number" min="0" value="0"></div><button id="stn" class="y" style="margin-top:16px;padding:8px">Inicio = posición actual</button></div>
-<div><label>Método</label><select id="mth"><option value="auto" selected>Render preciso (recomendado)</option><option value="rt">Tiempo real (compatible)</option></select></div>
+<div><label>Método</label><select id="mth" autocomplete="off"><option value="auto" selected>Render preciso (recomendado)</option><option value="rt">Tiempo real (puede dar tirones)</option></select></div>
 <div id="xest" class="note"></div>
 <button id="ex" class="s">🎬 Exportar video</button><button id="cancel" class="k" style="display:none">✕ Cancelar</button><button id="sv" class="s" style="display:none">💾 Guardar en Fotos</button>
 <div id="bar"><i id="pr"></i></div><div id="inf" class="note"></div><video id="pv" controls playsinline></video></div>
@@ -2380,11 +2380,11 @@ function xEst(){const[w,h]=$('res').value==='1080'?[1080,1920]:[720,1280],f=+$('
 $('ex').onclick=async()=>{if(busy)return;if(!fileObj||!P.length)return msg('⚠️ Carga fotos y un tema musical');
  const st=Math.max(0,Math.min(+$('st').value||0,au.duration-1)),len=+$('len').value,[w,h]=$('res').value==='1080'?[1080,1920]:[720,1280];FPS=+$('fps').value;cancelReq=false;rd();const sv={...U};
  $('ex').disabled=true;$('cancel').style.display='block';$('sv').style.display='none';$('inf').textContent='';au.pause();setup();await ac.resume();au.muted=true;try{await au.play();au.pause()}catch(e){}au.muted=false;
- let cfg=null;if($('mth').value==='auto')try{if(window.VideoEncoder&&window.AudioEncoder&&window.Mp4Muxer&&au.duration<=480)cfg=await pickCfg(w,h,Math.min(len,au.duration-st),+$('qual').value)}catch(e){}
+ let cfg=null,why='';if($('mth').value==='auto'){try{if(!(window.VideoEncoder&&window.AudioEncoder&&window.Mp4Muxer))why='este navegador no tiene los codificadores necesarios';else if(au.duration>480)why='la canción dura más de 8 minutos';else{cfg=await pickCfg(w,h,Math.min(len,au.duration-st),+$('qual').value);if(!cfg)why='el dispositivo no admite esa resolución/FPS/calidad (prueba 720p a 30 fps)'}}catch(e){why='error al preparar el codificador ('+(e.message||e)+')'}}
  try{try{wl=await navigator.wakeLock.request('screen')}catch(e){}
   if(cfg){cfg.autoBpm=$('abk').checked;busy=true;await saveBlob(await exportCFR(st,len,w,h,cfg),'mp4');
    if(cfg.acodec==='opus')msg('Video listo, pero este navegador no tiene AAC: el audio va en Opus (en iPhone sí se usa AAC).')}
-  else{msg('Grabación en tiempo real: no cambies de app ni bloquees la pantalla.');await exportRT(st,len,w)}}
+  else{const fb=$('mth').value==='auto';msg(fb?'⚠️ Render preciso no disponible: se usa tiempo real (puede dar tirones). No cambies de app ni bloquees la pantalla.':'Grabación en tiempo real: no cambies de app ni bloquees la pantalla.');await exportRT(st,len,w);if(fb)$('inf').textContent='⚠️ Se usó tiempo real porque '+(why||'el render preciso no estaba disponible')+'. '+$('inf').textContent}}
  catch(e){if(!cancelReq)console.error(e);msg(cancelReq?'Exportación cancelada.':'Falló la exportación ('+(e.message||e)+'). Prueba 720p a 30 fps o el modo tiempo real.')}
  finally{busy=false;FPS=30;dt=1/60;const bp=U.bpm,of=U.off;Object.assign(U,sv);U.bpm=bp;U.off=of;resetAnalysis();setScale(+$('pq').value);try{wl&&wl.release()}catch(e){}$('ex').disabled=false;$('cancel').style.display='none'}};
 $('cancel').onclick=()=>{cancelReq=true};
@@ -2411,7 +2411,5 @@ $('abpm').onclick=async()=>{if(!fileObj)return msg('Primero elige una canción')
   $('binfo').textContent='BPM '+d.bpm.toFixed(1)+' · desfase '+Math.round(abs*1000)+' ms · confianza '+(d.conf>=3?'alta':d.conf>=2?'media':'baja (revisa con Tap tempo)');msg('Ritmo detectado: '+d.bpm.toFixed(1)+' BPM')}
  catch(e){msg('No se pudo analizar el ritmo ('+(e.message||e)+')')}b.disabled=false};
 ['extrusion','tilt','radius','sens','dim','tint'].forEach(i=>{$(i).oninput=()=>$(i+'Val').textContent=$(i).value});
-rd();xEst();requestAnimationFrame(loop);
+$('mth').value='auto';rd();xEst();requestAnimationFrame(loop);
 </script></body></html>
-
-
