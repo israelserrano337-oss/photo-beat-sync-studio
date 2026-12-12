@@ -45,6 +45,16 @@ video{width:100%;border-radius:10px;display:none}
 <label class="ck"><input id="abk" type="checkbox" checked> Detectar BPM automáticamente al exportar</label>
 <div id="binfo" class="note"></div></div>
 
+<div class="gb"><label>🎵 Descargar música (YouTube Music, desde tu PC)</label>
+<div class="note">Enciende el servidor en el PC (<b>servidor-descargas</b>) y escribe aquí su dirección y clave. Uso personal: respeta los derechos de autor.</div>
+<div class="r2"><div><label>Dirección del PC</label><input id="dsrv" type="text" placeholder="http://192.168.1.174:8765" autocapitalize="off" autocorrect="off"></div><div><label>Clave</label><input id="dtok" type="text" placeholder="8 caracteres" autocapitalize="off" autocorrect="off"></div></div>
+<button id="dcon" class="y" style="padding:8px">Conectar</button>
+<div class="r2"><div><label>Buscar o pegar enlace</label><input id="dq" type="text" placeholder="canción o enlace de YouTube" autocapitalize="off" autocorrect="off"></div><button id="dgo" style="margin-top:16px;padding:8px">Buscar</button></div>
+<div id="dres" style="display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto"></div>
+<div id="dst" class="note"></div>
+<label>Biblioteca descargada</label>
+<div id="dlib" style="display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto"></div></div>
+
 <div class="gb"><label>3. Ecualizador, malla y efectos</label>
 <div><label>Estilo de ecualizador</label><select id="style">
 <optgroup label="Clásicos"><option value="waveformTunnel" selected>Túnel de Ondas 3D</option><option value="circularRing">Anillo Volumétrico 3D</option><option value="matrixGrid">Matriz Cyber Grid 3D</option><option value="mirror">Barras Espejo</option><option value="sun">Sol de Rayos</option><option value="laser">Láser Espectro</option></optgroup>
@@ -2451,7 +2461,9 @@ $('cancel').onclick=()=>{cancelReq=true};
 $('dz').onclick=()=>$('pf').click();$('dz').ondragover=e=>{e.preventDefault();$('dz').style.borderColor='#00fbff'};$('dz').ondragleave=()=>$('dz').style.borderColor='#2e2e48';$('dz').ondrop=e=>{e.preventDefault();$('dz').style.borderColor='#2e2e48';addFiles(e.dataTransfer.files)};
 $('pf').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('clr').onclick=()=>{P.length=0;CACHE.clear();$('th').innerHTML='';$('pc').textContent=0;mkOrd();msg('Fotos eliminadas')};
-$('af').onchange=e=>{const f=e.target.files[0];if(!f)return;fileObj=f;au.src=URL.createObjectURL(f);setup();au.onloadedmetadata=()=>{$('st').max=Math.floor(au.duration);xEst()};msg('Música cargada • Lista para reproducir')};
+function cargarAudio(f){fileObj=f;au.src=URL.createObjectURL(f);setup();au.onloadedmetadata=()=>{$('st').max=Math.floor(au.duration);xEst()};msg('Música cargada • Lista para reproducir')}
+window.cargarAudio=cargarAudio;
+$('af').onchange=e=>{const f=e.target.files[0];if(!f)return;cargarAudio(f)};
 $('pl').onclick=async()=>{if(!P.length||!au.src)return msg('⚠️ Carga imágenes y un tema musical');setup();await ac.resume();try{await au.play();msg('▶ Reproduciendo…')}catch(e){msg('⚠️ Toca de nuevo para habilitar la reproducción')}};
 $('pa').onclick=()=>{au.pause();msg('⏸ En pausa')};
 $('stn').onclick=()=>{$('st').value=Math.floor(au.currentTime||0);xEst();msg('Inicio del clip: '+$('st').value+' s')};
@@ -2468,6 +2480,6 @@ $('abpm').onclick=async()=>{if(!fileObj)return msg('Primero elige una canción')
  catch(e){msg('No se pudo analizar el ritmo ('+(e.message||e)+')')}b.disabled=false};
 ['extrusion','tilt','radius','sens','dim','tint'].forEach(i=>{$(i).oninput=()=>$(i+'Val').textContent=$(i).value});
 rd();xEst();requestAnimationFrame(loop);
-</script></body></html>
+</script><script src="js/descargas.js"></script></body></html>
 
 

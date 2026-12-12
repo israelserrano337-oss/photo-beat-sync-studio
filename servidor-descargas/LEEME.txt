@@ -1,0 +1,7 @@
+SERVIDOR DE DESCARGAS - Photo Beat Sync
+1. Pon yt-dlp.exe en la carpeta bin\ (descarga oficial: github.com/yt-dlp/yt-dlp/releases).
+2. Ejecuta iniciar-servidor.bat. Muestra la direccion (http://IP:8765) y la clave.
+3. En la app del iPhone (misma Wi-Fi): pestana "Descargar musica", escribe direccion y clave, Conectar.
+4. Busca o pega un enlace, pulsa descargar y luego "Usar".
+Si YouTube deja de funcionar: yt-dlp.exe -U  (actualiza yt-dlp).
+Uso personal; respeta los derechos de autor y los terminos de YouTube.

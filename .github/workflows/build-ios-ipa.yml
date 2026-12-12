@@ -30,6 +30,13 @@ jobs:
           npx cap add ios
           npx cap sync ios
 
+      - name: Permitir la red local (servidor de descargas del PC)
+        working-directory: ios-app/ios/App/App
+        run: |
+          /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string 'Conectar con el servidor de descargas de tu PC'" Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" Info.plist
+
       - name: Compilar (sin firma)
         working-directory: ios-app/ios/App
         run: |

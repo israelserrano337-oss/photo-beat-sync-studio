@@ -1,2 +1,8 @@
 "dist/" 
 "dist/" 
+servidor-descargas/bin/
+servidor-descargas/biblioteca/
+servidor-descargas/config.json
+ios-app/node_modules/
+ios-app/www/
+ios-app/ios/
