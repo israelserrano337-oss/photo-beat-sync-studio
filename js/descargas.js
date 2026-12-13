@@ -6,6 +6,33 @@
   srv.value = localStorage.getItem('pbs_srv') || '';
   tok.value = localStorage.getItem('pbs_tok') || '';
 
+  // Evita que el pellizco de dos dedos encoja o amplíe la página (iOS)
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(n => document.addEventListener(n, e => e.preventDefault()));
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
+  // Canciones guardadas en el iPhone: IndexedDB del WebView (sobrevive al cierre de la app)
+  const BD = 'pbs_musica', TIENDA = 'canciones';
+  const abrirBD = () => new Promise((ok, ko) => {
+    const r = indexedDB.open(BD, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(TIENDA, { keyPath: 'nombre' });
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => ko(r.error);
+  });
+  async function tx(modo, fn) {
+    const db = await abrirBD();
+    return new Promise((ok, ko) => {
+      const t = db.transaction(TIENDA, modo), st = t.objectStore(TIENDA), r = fn(st);
+      t.oncomplete = () => { db.close(); ok(r && r.result); };
+      t.onerror = t.onabort = () => { db.close(); ko(t.error); };
+    });
+  }
+  const guardarLocal = (nombre, blob) => tx('readwrite', st => st.put({ nombre, blob, bytes: blob.size, fecha: Date.now() }));
+  const listarLocal = () => tx('readonly', st => st.getAll()).then(l => (l || []).sort((a, b) => b.fecha - a.fecha));
+  const leerLocal = nombre => tx('readonly', st => st.get(nombre));
+  const borrarLocal = nombre => tx('readwrite', st => st.delete(nombre));
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+  const limpio = n => n.replace(/ \[[\w-]{11}\]\.\w+$/, '');
   const base = () => srv.value.trim().replace(/\/+$/, '');
   const dice = t => { st.textContent = t; };
   const mm = s => s ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '';
@@ -66,8 +93,9 @@
       const { canciones } = await (await api('/api/library')).json();
       if (!canciones.length) { cont.textContent = 'Aún no hay canciones descargadas.'; return; }
       canciones.forEach(c => cont.append(fila(
-        c.archivo.replace(/ \[[\w-]{11}\]\.\w+$/, ''), mb(c.bytes),
+        limpio(c.archivo), mb(c.bytes),
         boton('Usar', () => usar(c.archivo), 's'),
+        boton('📱 Guardar', () => guardarEnIphone(c.archivo), 'v'),
         boton('🗑', async () => { await api('/api/file/' + encodeURIComponent(c.archivo), { method: 'DELETE' }); refrescar(); }, 'k'))));
     } catch (e) { cont.textContent = ''; }
   }
@@ -80,6 +108,31 @@
       window.cargarAudio(new File([blob], nombre, { type: blob.type || 'audio/mp4' }));
       dice('Canción cargada en el exportador ✔');
     } catch (e) { dice('No se pudo cargar: ' + e.message); }
+  }
+
+  async function guardarEnIphone(nombre) {
+    dice('Guardando en el iPhone…');
+    try {
+      const blob = await (await api('/api/file/' + encodeURIComponent(nombre))).blob();
+      await guardarLocal(nombre, blob);
+      dice('Guardada en el iPhone ✔ Ya puedes usarla sin el PC.');
+      refrescarLocal();
+    } catch (e) { dice('No se pudo guardar: ' + e.message); }
+  }
+
+  async function refrescarLocal() {
+    const cont = $('dloc');
+    cont.textContent = '';
+    try {
+      const l = await listarLocal();
+      if (!l.length) { cont.textContent = 'Aún no hay canciones guardadas en el iPhone.'; return; }
+      l.forEach(c => cont.append(fila(limpio(c.nombre), mb(c.bytes),
+        boton('Usar', () => {
+          window.cargarAudio(new File([c.blob], c.nombre, { type: c.blob.type || 'audio/mp4' }));
+          dice('Canción cargada en el exportador ✔');
+        }, 's'),
+        boton('🗑', async () => { await borrarLocal(c.nombre); refrescarLocal(); }, 'k'))));
+    } catch (e) { cont.textContent = 'No se pudo leer el almacenamiento: ' + e.message; }
   }
 
   async function descargar(url, titulo) {
@@ -116,5 +169,6 @@
   $('dcon').onclick = conectar;
   $('dgo').onclick = buscar;
   q.addEventListener('keydown', e => { if (e.key === 'Enter') buscar(); });
+  refrescarLocal();
   if (srv.value && tok.value) conectar();
 })();
