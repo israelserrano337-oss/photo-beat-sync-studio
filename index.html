@@ -76,6 +76,7 @@ video{width:100%;border-radius:10px;display:none}
 <div><div class="sl"><span>Tinte de color de la paleta</span><span id="tintVal">0.35</span></div><input id="tint" type="range" min="0" max="0.8" step="0.05" value="0.35"></div>
 <label class="ck"><input id="kb" type="checkbox" checked> Zoom suave en las fotos (efecto cine)</label>
 <label class="ck"><input id="safe" type="checkbox"> Mostrar zona segura de TikTok (solo vista previa)</label>
+<label class="ck"><input id="aq" type="checkbox" checked> Ajustar la calidad de la vista previa sola si va a tirones</label><div id="aqn" class="note"></div>
 <div><label>Calidad de vista previa</label><select id="pq"><option value="0.4">Ligera</option><option value="0.5" selected>Normal</option><option value="0.75">Alta</option></select></div></div>
 
 <div class="gb" style="border:2px solid rgba(0,251,255,.4);background:#121829"><label style="text-align:center">⚡ Reproducción</label><div class="r2"><button id="pl">▶ Reproducir</button><button id="pa" class="y">⏸ Pausar</button></div></div>
@@ -2072,12 +2073,14 @@ async function loadSeg(st,len){
 /* ---- fotos: se guardan los originales y solo se decodifican las cercanas ---- */
 function coverTo(x,s,w,h){const sw=s.naturalWidth||s.width,sh=s.naturalHeight||s.height,k=Math.max(w/sw,h/sh),dw=sw*k,dh=sh*k;x.drawImage(s,(w-dw)/2,(h-dh)/2,dw,dh)}
 function loadImg(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=async()=>{try{await i.decode()}catch(e){}ok({i,u})};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('imagen no válida'))};i.src=u})}
-async function decodeFull(i){let s,rel;try{const r=await loadImg(P[i].f);s=r.i;rel=()=>URL.revokeObjectURL(r.u)}catch(e){s=await createImageBitmap(P[i].f);rel=()=>s.close()}
- const c=document.createElement('canvas');c.width=LW;c.height=LH;const x=c.getContext('2d');x.imageSmoothingQuality='high';coverTo(x,s,LW,LH);rel();return c}
+const wantW=()=>busy?LW:Math.min(LW,Math.max(270,cv.width));
+async function decodeFull(i){const W=wantW(),H=Math.round(W*LH/LW);let s,rel;try{const r=await loadImg(P[i].f);s=r.i;rel=()=>URL.revokeObjectURL(r.u)}catch(e){s=await createImageBitmap(P[i].f);rel=()=>s.close()}
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.imageSmoothingQuality='high';coverTo(x,s,W,H);rel();return c}
 const CACHE=new Map(),PEND=new Map(),CMAX=6;
-function want(i){if(CACHE.has(i)){const v=CACHE.get(i);CACHE.delete(i);CACHE.set(i,v);return v}
- if(!PEND.has(i)&&P[i])PEND.set(i,decodeFull(i).then(c=>{CACHE.set(i,c);while(CACHE.size>CMAX)CACHE.delete(CACHE.keys().next().value)}).catch(()=>{}).finally(()=>PEND.delete(i)));return null}
-async function ensure(i){let c=want(i);if(c)return c;if(PEND.has(i))await PEND.get(i);return want(i)}
+function want(i){const need=wantW(),v=CACHE.get(i);
+ if(v){CACHE.delete(i);CACHE.set(i,v);if(v.width===need)return v}
+ if(!PEND.has(i)&&P[i])PEND.set(i,decodeFull(i).then(c=>{CACHE.set(i,c);while(CACHE.size>CMAX)CACHE.delete(CACHE.keys().next().value)}).catch(()=>{}).finally(()=>PEND.delete(i)));return v||null}
+async function ensure(i){for(let k=0;k<4;k++){const c=want(i);if(c&&c.width===wantW())return c;if(PEND.has(i))await PEND.get(i)}return want(i)}
 const PH=i=>want(i)||P[i].th;
 async function addFiles(fl){let bad=0;const malas=[];
  for(const f of [...fl]){if(P.length>=120)break;if(!(f.type||'').startsWith('image/')&&!/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name))continue;msg('Cargando fotos… '+P.length);
@@ -2240,8 +2243,8 @@ function rain(c,[c1,c2,c3]){const n=26,cw=LW/n,pa=new Path2D(),pb=new Path2D();c
 /* Arcoíris espejo: barras simétricas que crecen hacia arriba y abajo, con el tono repartido por posición */
 function rainbowMirror(c){const n=48,bw=LW*.9/n,x0=LW*.05,cy=LH*.6,mh=300*U.ext/3,h0=Math.floor(t*40/12)*12;c.save();c.globalCompositeOperation='lighter';
  for(let i=0;i<n;i++){const u=Math.abs(i-(n-1)/2)/((n-1)/2),h=Math.max(6,fv(u)*mh*(1+bi*.3)),x=x0+i*bw,col=hsl(h0+Math.round(i/n*300/12)*12,100,58);
-  c.globalAlpha=.9;c.fillStyle=col;c.fillRect(x+2,cy-h,bw-4,h*2);
-  c.globalAlpha=.3;dot(c,x+bw/2,cy-h,bw*.9,col);dot(c,x+bw/2,cy+h,bw*.9,col)}
+  c.globalAlpha=.22;c.fillStyle=col;c.fillRect(x-1,cy-h-5,bw+2,h*2+10);
+  c.globalAlpha=.9;c.fillRect(x+2,cy-h,bw-4,h*2)}
  c.globalAlpha=.5;c.fillStyle='#ffffff';c.fillRect(x0,cy-1.5,LW*.9,3);c.restore()}
 /* Cuadrícula de pulsos: puntos que crecen con el espectro y una onda que sale del centro en cada golpe */
 function pulseGrid(c,[c1,c2,c3]){const cols=9,rows=14,x0=LW*.1,x1=LW*.9,y0=LH*.2,y1=LH*.8,cw=(x1-x0)/(cols-1),rh=(y1-y0)/(rows-1),age=Math.max(0,t-lastB);c.save();c.globalCompositeOperation='lighter';
@@ -2394,7 +2397,10 @@ function scene(c,w,h,ta){
 function safeGuide(c){c.save();c.setTransform(c.canvas.width/LW,0,0,c.canvas.height/LH,0,0);c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=4;c.setLineDash([24,16]);c.strokeRect(60,220,LW-60-150,LH-220-440);c.fillStyle='rgba(255,255,255,.7)';c.font='bold 30px system-ui';c.fillText('zona segura TikTok',80,262);c.restore()}
 
 /* ---- bucle de vista previa ---- */
-function loop(){requestAnimationFrame(loop);if(busy)return;const n=performance.now()/1000;dt=Math.max(.001,Math.min(.1,n-t));t=n;rd();
+let aqE=.017,aqN=0,aqMax=.5,RTREC=false;
+function aqTick(raw){aqE=aqE*.9+Math.min(.2,raw)*.1;if(++aqN<40)return;aqN=0;const k=cv.width/LW;
+ if(aqE>.032&&k>.36){setScale(Math.max(.35,+(k*.82).toFixed(3)));aqE=.02;$('aqn').textContent='Calidad ajustada sola: '+Math.round(cv.width/LW*100)+' % (la exportación no cambia)'}}
+function loop(){requestAnimationFrame(loop);if(busy)return;const n=performance.now()/1000;const raw=n-t;dt=Math.max(.001,Math.min(.1,raw));t=n;if(!au.paused&&!RTREC&&$('aq').checked)aqTick(raw);rd();
  if(an&&!au.paused)an.getByteFrequencyData(fd);else for(let i=0;i<256;i++)fd[i]*=.9;
  lev();ap();const ta=au.currentTime||0,ph=photoIdx(ta);if(ph){want(ph.a);want(ph.b);want(ph.c)}
  scene(pg,cv.width,cv.height,ta);if(U.safe)safeGuide(pg)}
@@ -2461,7 +2467,7 @@ async function pickCfg(w,h,len,bpp){const br=brFor(w,h,FPS,bpp,len),vb={codec:vc
 /* ---- modo compatible: grabación en tiempo real ---- */
 async function exportRT(st,len,w){if(!window.MediaRecorder||!cv.captureStream)throw new Error('este navegador no puede grabar video');
  const mt=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));if(!mt)throw new Error('formato de grabación no disponible');
- setScale(w/LW);busy=false;const end=Math.min(au.duration,st+len);au.currentTime=st;const cs=cv.captureStream(FPS);dest.stream.getAudioTracks().forEach(x=>cs.addTrack(x));
+ RTREC=true;setScale(w/LW);busy=false;const end=Math.min(au.duration,st+len);au.currentTime=st;const cs=cv.captureStream(FPS);dest.stream.getAudioTracks().forEach(x=>cs.addTrack(x));
  const ch=[],mr=new MediaRecorder(cs,{mimeType:mt,videoBitsPerSecond:10e6});mr.ondataavailable=e=>e.data&&e.data.size&&ch.push(e.data);
  await new Promise(async(ok,no)=>{mr.onstop=ok;mr.start(1000);try{await au.play()}catch(e){mr.stop();return no(new Error('no se pudo reproducir el audio'))}
   const iv=setInterval(()=>{$('pr').style.width=Math.min(100,(au.currentTime-st)/(end-st)*100)+'%';if(au.currentTime>=end||au.ended||cancelReq){clearInterval(iv);au.pause();mr.stop()}},200)});
@@ -2487,7 +2493,7 @@ $('ex').onclick=async()=>{if(busy)return;keepAlive();if(!fileObj)return msg('⚠
    if(cfg.acodec==='opus')msg('Video listo, pero este navegador no tiene AAC: el audio va en Opus (en iPhone sí se usa AAC).')}
   else{msg('Grabación en tiempo real: no cambies de app ni bloquees la pantalla.');await exportRT(st,len,w)}}
  catch(e){if(!cancelReq)console.error(e);msg(cancelReq?'Exportación cancelada.':'Falló la exportación ('+(e.message||e)+'). Prueba 720p a 30 fps o el modo tiempo real.')}
- finally{busy=false;FPS=30;dt=1/60;const bp=U.bpm,of=U.off;Object.assign(U,sv);U.bpm=bp;U.off=of;resetAnalysis();setScale(+$('pq').value);try{wl&&wl.release()}catch(e){}$('ex').disabled=false;$('cancel').style.display='none'}};
+ finally{busy=false;RTREC=false;FPS=30;dt=1/60;const bp=U.bpm,of=U.off;Object.assign(U,sv);U.bpm=bp;U.off=of;resetAnalysis();setScale(+$('pq').value);try{wl&&wl.release()}catch(e){}$('ex').disabled=false;$('cancel').style.display='none'}};
 $('cancel').onclick=()=>{cancelReq=true};
 
 /* =====================================================================
@@ -2507,7 +2513,7 @@ $('pl').onclick=async()=>{if(!fileObj)return msg('⚠️ Carga un tema musical (
 $('pa').onclick=()=>{au.pause();try{KEEP&&KEEP.pause()}catch(e){}msg('⏸ En pausa')};
 $('stn').onclick=()=>{$('st').value=Math.floor(au.currentTime||0);xEst();msg('Inicio del clip: '+$('st').value+' s')};
 $('cmb').onclick=()=>$('stage').classList.add('cm');$('xc').onclick=()=>$('stage').classList.remove('cm');
-$('pq').onchange=()=>{if(!busy)setScale(+$('pq').value)};
+$('pq').onchange=()=>{aqMax=+$('pq').value;aqE=.017;aqN=0;$('aqn').textContent='';if(!busy)setScale(+$('pq').value)};
 ['res','fps','qual','len','st'].forEach(i=>$(i).addEventListener('change',xEst));
 $('tap').onclick=()=>{const n=performance.now();if(tp.length&&n-tp[tp.length-1]>2000)tp=[];tp.push(n);if(tp.length>8)tp.shift();
  if(tp.length>1){const b=60000/((tp[tp.length-1]-tp[0])/(tp.length-1));$('bpm').value=b.toFixed(1);if(!au.paused)$('off').value=Math.round((au.currentTime%(60/b))*1000)}};
