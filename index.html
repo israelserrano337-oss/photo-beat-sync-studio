@@ -31,9 +31,9 @@ button:disabled{opacity:.5}
 video{width:100%;border-radius:10px;display:none}
 </style></head><body>
 <div class="app"><main id="stage" class="stage"><div id="fr"><div class="hd">3D VJ STUDIO v5.0</div><button id="xc">✖ Salir Pantalla Completa</button><canvas id="cv"></canvas></div></main>
-<aside class="panel"><h1>PHOTO BEAT SYNC 3D STUDIO</h1>
+<aside class="panel"><h1>PHOTO BEAT SYNC 3D STUDIO</h1><button id="rz" class="y" style="padding:6px;font-size:11px">↺ Restablecer tamaño de pantalla</button>
 
-<div class="gb"><label>1. Fotografías (hasta 120)</label>
+<div class="gb"><label>1. Fotografías (opcional, hasta 120)</label>
 <div id="dz" class="dz">Toca o arrastra fotos aquí (JPG, PNG, WEBP, HEIC)</div><input id="pf" type="file" multiple accept="image/*" hidden>
 <div class="note">Cargadas: <span id="pc">0</span> / 120 · se usan a resolución completa 1080×1920</div><div id="th"></div>
 <div class="r2"><div><label>Orden</label><select id="ord"><option value="seq" selected>Secuencial</option><option value="rand">Aleatorio</option></select></div><button id="clr" class="y" style="margin-top:16px;padding:8px">Quitar todas</button></div></div>
@@ -60,7 +60,7 @@ video{width:100%;border-radius:10px;display:none}
 <div class="gb"><label>3. Ecualizador, malla y efectos</label>
 <div><label>Estilo de ecualizador</label><select id="style">
 <optgroup label="Clásicos"><option value="waveformTunnel" selected>Túnel de Ondas 3D</option><option value="circularRing">Anillo Volumétrico 3D</option><option value="matrixGrid">Matriz Cyber Grid 3D</option><option value="mirror">Barras Espejo</option><option value="sun">Sol de Rayos</option><option value="laser">Láser Espectro</option></optgroup>
-<optgroup label="Nuevos"><option value="peaks">Barras con Picos</option><option value="halo">Halo Radial</option><option value="ledmatrix">Matriz LED</option><option value="waterfall">Cascada de Espectro</option><option value="skyline">Skyline Ciudad</option><option value="vortex">Vórtice de Partículas</option></optgroup><optgroup label="Nuevos 2 (ligeros)"><option value="hyper">Hiperespacio</option><option value="pulses">Pulsos de Anillos</option><option value="scope">Osciloscopio Lissajous</option><option value="kaleido">Caleidoscopio</option><option value="helix">Doble Hélice</option><option value="burst">Estallidos</option><option value="rain">Lluvia Neón</option></optgroup></select></div>
+<optgroup label="Nuevos"><option value="peaks">Barras con Picos</option><option value="halo">Halo Radial</option><option value="ledmatrix">Matriz LED</option><option value="waterfall">Cascada de Espectro</option><option value="skyline">Skyline Ciudad</option><option value="vortex">Vórtice de Partículas</option></optgroup><optgroup label="Nuevos 3"><option value="rainbowMirror">Arcoíris Espejo</option><option value="pulseGrid">Cuadrícula de Pulsos</option><option value="spectrumRing">Anillo de Picos</option><option value="sineWaves">Ondas Neón</option></optgroup><optgroup label="Nuevos 2 (ligeros)"><option value="hyper">Hiperespacio</option><option value="pulses">Pulsos de Anillos</option><option value="scope">Osciloscopio Lissajous</option><option value="kaleido">Caleidoscopio</option><option value="helix">Doble Hélice</option><option value="burst">Estallidos</option><option value="rain">Lluvia Neón</option></optgroup></select></div>
 <div><label>Malla 3D</label><select id="mesh"><option value="none" selected>Sin malla</option>
 <optgroup label="Clásicas"><option value="terrain">Terreno Synthwave</option><option value="sphere">Esfera Planeta</option><option value="hex">Túnel Hexagonal</option></optgroup>
 <optgroup label="Nuevas"><option value="ocean">Océano de Ondas</option><option value="sqtunnel">Túnel Cuadrado</option><option value="torus">Toroide 3D</option><option value="ico">Icosaedro Cristal</option><option value="plexus">Red de Partículas</option></optgroup></select></div>
@@ -90,7 +90,7 @@ video{width:100%;border-radius:10px;display:none}
 <div id="bar"><i id="pr"></i></div><div id="inf" class="note"></div><video id="pv" controls playsinline></video></div>
 
 <button id="cmb" class="v">📱 Modo pantalla completa (grabar pantalla)</button>
-<span id="msg" class="bd">Carga fotos y música para empezar</span><audio id="au" style="display:none" playsinline></audio></aside></div>
+<span id="msg" class="bd">Carga música para empezar (las fotos son opcionales)</span><audio id="au" style="display:none" playsinline></audio></aside></div>
 <script>
 "use strict";
 var Mp4Muxer = (() => {
@@ -2227,7 +2227,31 @@ function rain(c,[c1,c2,c3]){const n=26,cw=LW/n,pa=new Path2D(),pb=new Path2D();c
   for(let d=0;d<2;d++){const u=((t*sp+ph+d*.5)%1.25)-.1,y=LH*.05+u*LH*.85,x=(i+.5)*cw,p=(i+d)%2?pa:pb;p.moveTo(x,y-len);p.lineTo(x,y);if(v>.35)dot(c,x,y,22+v*30+bi*10,(i+d)%2?c1:c2)}}
  c.strokeStyle=c1;c.lineWidth=5;c.globalAlpha=.8;c.stroke(pa);c.strokeStyle=c2;c.stroke(pb);c.lineWidth=14;c.globalAlpha=.14;c.strokeStyle=c1;c.stroke(pa);c.strokeStyle=c2;c.stroke(pb);c.restore()}
 
-const STY={waveformTunnel:tunnel,circularRing:ring,matrixGrid:grid,mirror,sun,laser,peaks,halo,ledmatrix,waterfall,skyline,vortex,hyper,pulses,scope,kaleido,helix,burst,rain};
+
+/* ===== Nuevos 3: todos son f(t, espectro) sin estado propio ===== */
+/* Arcoíris espejo: barras simétricas que crecen hacia arriba y abajo, con el tono repartido por posición */
+function rainbowMirror(c){const n=48,bw=LW*.9/n,x0=LW*.05,cy=LH*.6,mh=300*U.ext/3,h0=Math.floor(t*40/12)*12;c.save();c.globalCompositeOperation='lighter';
+ for(let i=0;i<n;i++){const u=Math.abs(i-(n-1)/2)/((n-1)/2),h=Math.max(6,fv(u)*mh*(1+bi*.3)),x=x0+i*bw,col=hsl(h0+Math.round(i/n*300/12)*12,100,58);
+  c.globalAlpha=.9;c.fillStyle=col;c.fillRect(x+2,cy-h,bw-4,h*2);
+  c.globalAlpha=.3;dot(c,x+bw/2,cy-h,bw*.9,col);dot(c,x+bw/2,cy+h,bw*.9,col)}
+ c.globalAlpha=.5;c.fillStyle='#ffffff';c.fillRect(x0,cy-1.5,LW*.9,3);c.restore()}
+/* Cuadrícula de pulsos: puntos que crecen con el espectro y una onda que sale del centro en cada golpe */
+function pulseGrid(c,[c1,c2,c3]){const cols=9,rows=14,x0=LW*.1,x1=LW*.9,y0=LH*.2,y1=LH*.8,cw=(x1-x0)/(cols-1),rh=(y1-y0)/(rows-1),age=Math.max(0,t-lastB);c.save();c.globalCompositeOperation='lighter';
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const fx=i/(cols-1),fy=j/(rows-1),v=fv(Math.abs(fx-.5)*1.8),d=Math.hypot(fx-.5,(fy-.5)*.65)*2,w=Math.exp(-Math.pow(d-age*2.4,2)*28)*bi,
+   r=(9+v*30*U.ext/3)*(1+(j%2?.12:0))+w*30;c.globalAlpha=Math.min(1,.28+v*.55+w);dot(c,x0+i*cw,y0+j*rh,r,fy<.5?c1:c2);if(w>.25){c.globalAlpha=w*.8;dot(c,x0+i*cw,y0+j*rh,r*.5,c3)}}
+ c.restore()}
+/* Anillo de picos: espectro radial con púas hacia fuera y reflejo hacia dentro */
+function spectrumRing(c,[c1,c2,c3]){const N=96,r0=U.rad*.9*(1+bi*.15),mh=170*U.ext/3,pa=new Path2D(),pq=new Path2D(),rg=new Path2D();rotA+=(.004+bass*.012)*dt*60;
+ c.save();c.translate(LW/2,LH*.45);c.rotate(rotA);c.lineCap='round';c.globalCompositeOperation='lighter';
+ for(let i=0;i<N;i++){const a=i/N*TAU,len=6+fv(Math.abs(i/N-.5)*2)*mh*(1+bi*.3),ca=Math.cos(a),sn=Math.sin(a);pa.moveTo(ca*r0,sn*r0);pa.lineTo(ca*(r0+len),sn*(r0+len));pq.moveTo(ca*r0,sn*r0);pq.lineTo(ca*(r0-len*.35),sn*(r0-len*.35))}
+ rg.arc(0,0,r0,0,TAU);gl(c,pa,c1,5,.95);gl(c,pq,c2,3,.6);gl(c,rg,c3,3,.7);c.globalAlpha=.45;dot(c,0,0,r0*.85,c2);c.restore()}
+/* Ondas neón: tres cintas senoidales (graves, medios, agudos) con extremos que se desvanecen */
+function sineWaves(c,[c1,c2,c3,c4]){const cy=LH*.55,cols=[c1,c2,c4],amp=[bass,mid,hi];c.save();c.lineJoin='round';c.globalCompositeOperation='lighter';
+ for(let L=0;L<3;L++){const path=new Path2D(),M=90,A=(30+amp[L]*190*U.ext/3)*(1+bi*.25);
+  for(let q=0;q<=M;q++){const u=q/M,y=cy+Math.sin(u*TAU*(1.5+L*1.1)+t*(2+L*1.3)+L*2)*A*Math.sin(u*Math.PI)*(.6+.4*fv(u)),x=u*LW;q?path.lineTo(x,y):path.moveTo(x,y)}
+  gl(c,path,cols[L],[6,4.5,3][L],.9)}
+ c.restore()}
+const STY={rainbowMirror,pulseGrid,spectrumRing,sineWaves,waveformTunnel:tunnel,circularRing:ring,matrixGrid:grid,mirror,sun,laser,peaks,halo,ledmatrix,waterfall,skyline,vortex,hyper,pulses,scope,kaleido,helix,burst,rain};
 
 /* =====================================================================
    MALLAS 3D (alambre con brillo aditivo)
@@ -2333,6 +2357,7 @@ function scene(c,w,h,ta){
  c.setTransform(w/LW,0,0,h/LH,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.imageSmoothingEnabled=true;c.imageSmoothingQuality='medium';
  PL=getPal();const E=U.effect,pw=Math.min(1,bi*.85+bass*.25),ph=photoIdx(ta);
  c.fillStyle='#040407';c.fillRect(0,0,LW,LH);
+ if(!ph){const g=c.createLinearGradient(0,0,0,LH);g.addColorStop(0,PL[2]);g.addColorStop(.6,'#06060c');g.addColorStop(1,PL[2]);c.fillStyle=g;c.globalAlpha=.6+bi*.35;c.fillRect(0,0,LW,LH);c.globalAlpha=1}
  /* 1. foto con zoom al golpe / temblor */
  c.save();
  if((E==='Beat Pulse'||E==='Combo')&&pw>.15){const s=1+pw*.1;c.translate(LW/2,LH/2);c.scale(s,s);c.translate(-LW/2,-LH/2)}
@@ -2445,7 +2470,7 @@ async function saveBlob(b,ext,rt){if(!b.size)return msg('La grabación salió va
 function xEst(){const[w,h]=$('res').value==='1080'?[1080,1920]:[720,1280],f=+$('fps').value,d=au.duration||+$('len').value,ln=Math.min(+$('len').value,Math.max(1,d-(+$('st').value||0))),br=brFor(w,h,f,+$('qual').value,ln);
  $('xest').textContent='≈ '+(br/1e6).toFixed(1)+' Mbps · unos '+Math.round((br+256e3)/8*ln/1e6)+' MB para '+Math.round(ln)+' s'+(w>1200||f>30?'':'')+(f===60&&w===1080?' · 60 fps exige mucho al iPhone':'')}
 
-$('ex').onclick=async()=>{if(busy)return;if(!fileObj||!P.length)return msg('⚠️ Carga fotos y un tema musical');
+$('ex').onclick=async()=>{if(busy)return;if(!fileObj)return msg('⚠️ Carga un tema musical (las fotos son opcionales)');
  const st=Math.max(0,Math.min(+$('st').value||0,au.duration-1)),len=+$('len').value,[w,h]=$('res').value==='1080'?[1080,1920]:[720,1280];FPS=+$('fps').value;cancelReq=false;rd();const sv={...U};
  $('ex').disabled=true;$('cancel').style.display='block';$('sv').style.display='none';$('inf').textContent='';au.pause();setup();await ac.resume();au.muted=true;try{await au.play();au.pause()}catch(e){}au.muted=false;
  let cfg=null;if($('mth').value==='auto')try{if(window.VideoEncoder&&window.AudioEncoder&&window.Mp4Muxer&&au.duration<=480)cfg=await pickCfg(w,h,Math.min(len,au.duration-st),+$('qual').value)}catch(e){}
@@ -2466,7 +2491,7 @@ $('clr').onclick=()=>{P.length=0;CACHE.clear();$('th').innerHTML='';$('pc').text
 function cargarAudio(f){fileObj=f;au.src=URL.createObjectURL(f);setup();au.onloadedmetadata=()=>{$('st').max=Math.floor(au.duration);xEst()};msg('Música cargada • Lista para reproducir')}
 window.cargarAudio=cargarAudio;
 $('af').onchange=e=>{const f=e.target.files[0];if(!f)return;cargarAudio(f)};
-$('pl').onclick=async()=>{if(!P.length||!au.src)return msg('⚠️ Carga imágenes y un tema musical');setup();await ac.resume();try{await au.play();msg('▶ Reproduciendo…')}catch(e){msg('⚠️ Toca de nuevo para habilitar la reproducción')}};
+$('pl').onclick=async()=>{if(!au.src)return msg('⚠️ Carga un tema musical (las fotos son opcionales)');setup();await ac.resume();try{await au.play();msg('▶ Reproduciendo…')}catch(e){msg('⚠️ Toca de nuevo para habilitar la reproducción')}};
 $('pa').onclick=()=>{au.pause();msg('⏸ En pausa')};
 $('stn').onclick=()=>{$('st').value=Math.floor(au.currentTime||0);xEst();msg('Inicio del clip: '+$('st').value+' s')};
 $('cmb').onclick=()=>$('stage').classList.add('cm');$('xc').onclick=()=>$('stage').classList.remove('cm');
@@ -2482,6 +2507,12 @@ $('abpm').onclick=async()=>{if(!fileObj)return msg('Primero elige una canción')
  catch(e){msg('No se pudo analizar el ritmo ('+(e.message||e)+')')}b.disabled=false};
 ['extrusion','tilt','radius','sens','dim','tint'].forEach(i=>{$(i).oninput=()=>$(i+'Val').textContent=$(i).value});
 rd();xEst();requestAnimationFrame(loop);
+/* tamaño de pantalla: si el pellizco deja la página ampliada, se restablece sola */
+function resetZoom(){const m=document.querySelector('meta[name=viewport]'),o=m.content;m.content='width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,shrink-to-fit=no';
+ setTimeout(()=>{m.content=o;window.scrollTo(0,0)},60)}
+$('rz').onclick=resetZoom;
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(visualViewport.scale>1.01||visualViewport.scale<.99)resetZoom()});
+resetZoom();
 </script><script src="js/descargas.js"></script></body></html>
 
 
