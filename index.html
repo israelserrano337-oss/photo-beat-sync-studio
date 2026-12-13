@@ -1998,6 +1998,12 @@ function gl(c,path,col,w,a=1){c.strokeStyle=col;c.lineWidth=w*5;c.globalAlpha=a*
 
 /* ---- audio ---- */
 const ctx=()=>{try{navigator.audioSession.type='playback'}catch(e){}return ac||(ac=new(window.AudioContext||window.webkitAudioContext)())};
+/* En iOS el Web Audio calla con el interruptor de silencio: un <audio> normal en bucle (silencioso) pone la sesión en modo «reproducción» */
+let KEEP=null;
+function keepAlive(){try{if(!KEEP){const n=8000,b=new Uint8Array(44+n),d=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+  w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);b.fill(128,44);
+  KEEP=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));KEEP.loop=true;KEEP.setAttribute('playsinline','')}
+ KEEP.play().catch(()=>{})}catch(e){}}
 function setup(){ctx();if(an)return;an=ac.createAnalyser();an.fftSize=512;an.smoothingTimeConstant=.7;src=ac.createMediaElementSource(au);dest=ac.createMediaStreamDestination();src.connect(an);an.connect(ac.destination);an.connect(dest)}
 
 /* valor suave del espectro en posición u (0..1), escala logarítmica con compensación de agudos */
@@ -2073,11 +2079,13 @@ function want(i){if(CACHE.has(i)){const v=CACHE.get(i);CACHE.delete(i);CACHE.set
  if(!PEND.has(i)&&P[i])PEND.set(i,decodeFull(i).then(c=>{CACHE.set(i,c);while(CACHE.size>CMAX)CACHE.delete(CACHE.keys().next().value)}).catch(()=>{}).finally(()=>PEND.delete(i)));return null}
 async function ensure(i){let c=want(i);if(c)return c;if(PEND.has(i))await PEND.get(i);return want(i)}
 const PH=i=>want(i)||P[i].th;
-async function addFiles(fl){let bad=0;
+async function addFiles(fl){let bad=0;const malas=[];
  for(const f of [...fl]){if(P.length>=120)break;if(!(f.type||'').startsWith('image/')&&!/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name))continue;msg('Cargando fotos… '+P.length);
   try{const r=await loadImg(f),th=document.createElement('canvas');th.width=108;th.height=192;coverTo(th.getContext('2d'),r.i,108,192);URL.revokeObjectURL(r.u);
-   const m=new Image();m.src=th.toDataURL('image/jpeg',.6);$('th').appendChild(m);P.push({f,th});$('pc').textContent=P.length}catch(e){bad++}}
- mkOrd();msg('Fotos listas: '+P.length+' / 120'+(bad?' · '+bad+' no se pudieron leer':''))}
+   const m=new Image();m.src=th.toDataURL('image/jpeg',.6);$('th').appendChild(m);P.push({f,th});$('pc').textContent=P.length;r.i.src=''}catch(e){bad++;malas.push(f.name)}
+  await nap(0)}
+ mkOrd();const heic=malas.some(n=>/\.hei[cf]$/i.test(n));
+ msg('Fotos listas: '+P.length+' / 120'+(bad?' · '+bad+' no se pudieron leer ('+malas.slice(0,3).join(', ')+(malas.length>3?'…':'')+')'+(heic?'. Este navegador no abre HEIC: usa JPG o PNG (en iPhone sí funciona)':''):''))}
 function mkOrd(){const n=P.length;ordKey=n+':'+(U.ord||'seq');ORD=[...Array(n).keys()];if(U.ord==='rand'){let q=7;const r=()=>(q=(q*16807)%2147483647)/2147483647;for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1));[ORD[i],ORD[j]]=[ORD[j],ORD[i]]}}}
 function photoIdx(ta){const n=P.length;if(!n)return null;if(ordKey!==n+':'+U.ord)mkOrd();const iv=60/U.bpm*U.sub,pp=(((ta-U.off)/iv)%n+n)%n,i=Math.floor(pp);return{i,f:pp-i,iv,a:ORD[i%n],b:ORD[(i+1)%n],c:ORD[(i+2)%n]}}
 
@@ -2470,7 +2478,7 @@ async function saveBlob(b,ext,rt){if(!b.size)return msg('La grabación salió va
 function xEst(){const[w,h]=$('res').value==='1080'?[1080,1920]:[720,1280],f=+$('fps').value,d=au.duration||+$('len').value,ln=Math.min(+$('len').value,Math.max(1,d-(+$('st').value||0))),br=brFor(w,h,f,+$('qual').value,ln);
  $('xest').textContent='≈ '+(br/1e6).toFixed(1)+' Mbps · unos '+Math.round((br+256e3)/8*ln/1e6)+' MB para '+Math.round(ln)+' s'+(w>1200||f>30?'':'')+(f===60&&w===1080?' · 60 fps exige mucho al iPhone':'')}
 
-$('ex').onclick=async()=>{if(busy)return;if(!fileObj)return msg('⚠️ Carga un tema musical (las fotos son opcionales)');
+$('ex').onclick=async()=>{if(busy)return;keepAlive();if(!fileObj)return msg('⚠️ Carga un tema musical (las fotos son opcionales)');
  const st=Math.max(0,Math.min(+$('st').value||0,au.duration-1)),len=+$('len').value,[w,h]=$('res').value==='1080'?[1080,1920]:[720,1280];FPS=+$('fps').value;cancelReq=false;rd();const sv={...U};
  $('ex').disabled=true;$('cancel').style.display='block';$('sv').style.display='none';$('inf').textContent='';au.pause();setup();await ac.resume();au.muted=true;try{await au.play();au.pause()}catch(e){}au.muted=false;
  let cfg=null;if($('mth').value==='auto')try{if(window.VideoEncoder&&window.AudioEncoder&&window.Mp4Muxer&&au.duration<=480)cfg=await pickCfg(w,h,Math.min(len,au.duration-st),+$('qual').value)}catch(e){}
@@ -2488,11 +2496,15 @@ $('cancel').onclick=()=>{cancelReq=true};
 $('dz').onclick=()=>$('pf').click();$('dz').ondragover=e=>{e.preventDefault();$('dz').style.borderColor='#00fbff'};$('dz').ondragleave=()=>$('dz').style.borderColor='#2e2e48';$('dz').ondrop=e=>{e.preventDefault();$('dz').style.borderColor='#2e2e48';addFiles(e.dataTransfer.files)};
 $('pf').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('clr').onclick=()=>{P.length=0;CACHE.clear();$('th').innerHTML='';$('pc').textContent=0;mkOrd();msg('Fotos eliminadas')};
-function cargarAudio(f){fileObj=f;au.src=URL.createObjectURL(f);setup();au.onloadedmetadata=()=>{$('st').max=Math.floor(au.duration);xEst()};msg('Música cargada • Lista para reproducir')}
+function cargarAudio(f){fileObj=f;msg('Leyendo la música…');au.pause();
+ au.onloadedmetadata=()=>{$('st').max=Math.floor(au.duration);xEst();msg('Música cargada ('+Math.round(au.duration)+' s) • Lista para reproducir')};
+ au.onerror=()=>{fileObj=null;msg('⚠️ No se pudo leer esa música ('+(f.name||'archivo')+'). Prueba con MP3, M4A o WAV.')};
+ au.src=URL.createObjectURL(f);au.load();setup()}
 window.cargarAudio=cargarAudio;
 $('af').onchange=e=>{const f=e.target.files[0];if(!f)return;cargarAudio(f)};
-$('pl').onclick=async()=>{if(!au.src)return msg('⚠️ Carga un tema musical (las fotos son opcionales)');setup();await ac.resume();try{await au.play();msg('▶ Reproduciendo…')}catch(e){msg('⚠️ Toca de nuevo para habilitar la reproducción')}};
-$('pa').onclick=()=>{au.pause();msg('⏸ En pausa')};
+$('pl').onclick=async()=>{if(!fileObj)return msg('⚠️ Carga un tema musical (las fotos son opcionales)');keepAlive();setup();try{await ac.resume()}catch(e){}
+ try{await au.play();await nap(250);msg(ac.state==='running'?'▶ Reproduciendo…':'⚠️ El audio está bloqueado ('+ac.state+'). Toca Reproducir otra vez')}catch(e){msg('⚠️ No se pudo reproducir: '+(e.message||e)+'. Toca de nuevo')}};
+$('pa').onclick=()=>{au.pause();try{KEEP&&KEEP.pause()}catch(e){}msg('⏸ En pausa')};
 $('stn').onclick=()=>{$('st').value=Math.floor(au.currentTime||0);xEst();msg('Inicio del clip: '+$('st').value+' s')};
 $('cmb').onclick=()=>$('stage').classList.add('cm');$('xc').onclick=()=>$('stage').classList.remove('cm');
 $('pq').onchange=()=>{if(!busy)setScale(+$('pq').value)};
